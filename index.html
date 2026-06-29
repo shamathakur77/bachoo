@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>bachu. — for when you found your person and now you have to deal with them forever.</title>
+<meta name="description" content="A relationship intelligence app for Shama + Aniket. Charts, cycle sync, compatibility, and Gottman science. Built with love and a lot of astrology.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --rose:#f4b8c8;--lav:#c8b8f4;--mint:#b8f4e0;--butter:#f4eab8;--sky:#b8d8f4;
+  --rose-d:#8b3a52;--lav-d:#4a3a8b;--mint-d:#1a6b4a;
+  --glass:rgba(255,255,255,0.07);--glass-b:rgba(255,255,255,0.15);
+  --txt:rgba(240,236,255,0.9);--txt-m:rgba(240,236,255,0.5);--txt-d:rgba(240,236,255,0.3);
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Space Grotesk',sans-serif;
+  background:#080614;
+  color:var(--txt);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* bg layers */
+#bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#scanline{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.04) 3px,rgba(0,0,0,0.04) 4px)}
+#sparkle-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:999;pointer-events:none}
+
+/* layout */
+.wrap{position:relative;z-index:2;max-width:420px;margin:0 auto;padding:0 16px 100px}
+
+/* header */
+.header{text-align:center;padding:2rem 1rem 1.5rem;position:relative}
+.logo-wrap{position:relative;display:inline-block}
+.logo{
+  font-family:'Playfair Display',serif;
+  font-style:italic;
+  font-size:56px;
+  font-weight:400;
+  letter-spacing:-2px;
+  background:linear-gradient(135deg,#f4b8c8 0%,#c8b8f4 35%,#b8f4e0 60%,#f4eab8 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;background-size:300%;
+  animation:shimmer 5s ease infinite;
+  display:block;line-height:1
+}
+@keyframes shimmer{0%{background-position:0%}50%{background-position:100%}100%{background-position:0%}}
+.logo-dot{
+  font-family:'Playfair Display',serif;font-style:italic;font-size:56px;
+  background:linear-gradient(135deg,#f4eab8,#f4b8c8);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.tagline{font-size:11px;color:var(--txt-d);letter-spacing:0.12em;text-transform:uppercase;margin-top:6px;line-height:1.6}
+.funny-line{font-size:13px;color:var(--txt-m);margin-top:8px;font-style:italic;font-family:'Playfair Display',serif}
+.status-row{display:flex;justify-content:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+.spill{font-size:10px;padding:4px 12px;border-radius:20px;letter-spacing:0.06em;border:1px solid;font-weight:500}
+.spill-r{background:rgba(244,184,200,0.12);border-color:rgba(244,184,200,0.3);color:var(--rose)}
+.spill-l{background:rgba(200,184,244,0.12);border-color:rgba(200,184,244,0.3);color:var(--lav)}
+.spill-m{background:rgba(184,244,224,0.12);border-color:rgba(184,244,224,0.3);color:var(--mint)}
+
+/* bottom nav */
+.nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:100;
+  background:rgba(8,6,20,0.9);
+  border-top:1px solid rgba(255,255,255,0.08);
+  display:flex;padding:8px 4px 20px;
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)
+}
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:6px 2px;border:none;background:transparent;cursor:pointer;
+  font-family:'Space Grotesk',sans-serif;transition:all 0.2s
+}
+.nav-icon{font-size:20px;line-height:1;transition:transform 0.2s}
+.nav-label{font-size:9px;letter-spacing:0.06em;color:var(--txt-d);transition:color 0.2s;text-transform:uppercase}
+.nav-btn.active .nav-icon{transform:scale(1.2)}
+.nav-btn.active .nav-label{color:var(--txt)}
+.nav-btn:hover .nav-icon{transform:scale(1.1)}
+
+/* sections */
+.sec{display:none;animation:fadeUp 0.25s ease}.sec.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* section eyebrow */
+.eyebrow{font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:var(--txt-d);font-weight:600;margin-bottom:12px}
+
+/* cards */
+.gcard{
+  background:var(--glass);border:1px solid var(--glass-b);
+  border-radius:20px;padding:1.25rem;margin-bottom:12px;
+  position:relative;overflow:hidden;transition:transform 0.2s,border-color 0.2s
+}
+.gcard:active{transform:scale(0.99)}
+.gcard::after{content:'';position:absolute;top:-20px;right:-20px;width:100px;height:100px;border-radius:50%;filter:blur(40px);opacity:0.25;pointer-events:none}
+.gc-r::after{background:#f4b8c8}.gc-l::after{background:#c8b8f4}.gc-m::after{background:#b8f4e0}.gc-b::after{background:#f4eab8}.gc-s::after{background:#b8d8f4}
+
+.card-pill{display:inline-block;font-size:9px;padding:3px 10px;border-radius:20px;margin-bottom:8px;letter-spacing:0.1em;font-weight:700;text-transform:uppercase;border:1px solid}
+.cp-r{background:rgba(244,184,200,0.15);border-color:rgba(244,184,200,0.3);color:var(--rose)}
+.cp-l{background:rgba(200,184,244,0.15);border-color:rgba(200,184,244,0.3);color:var(--lav)}
+.cp-m{background:rgba(184,244,224,0.15);border-color:rgba(184,244,224,0.3);color:var(--mint)}
+.cp-b{background:rgba(244,234,184,0.15);border-color:rgba(244,234,184,0.3);color:var(--butter)}
+.cp-s{background:rgba(184,216,244,0.15);border-color:rgba(184,216,244,0.3);color:var(--sky)}
+
+.gcard h3{font-size:15px;font-weight:600;color:#f0ecff;margin-bottom:5px;line-height:1.3}
+.gcard p{font-size:13px;color:rgba(240,236,255,0.7);line-height:1.65}
+.gcard .funny{font-size:11px;color:var(--txt-d);font-style:italic;margin-top:6px}
+
+/* profiles */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.profile-orb{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:10px;border:1px solid}
+.po-s{background:rgba(244,184,200,0.15);border-color:rgba(244,184,200,0.3)}
+.po-a{background:rgba(200,184,244,0.15);border-color:rgba(200,184,244,0.3)}
+.profile-name{font-size:13px;font-weight:700;margin-bottom:6px}
+.profile-data{font-size:11px;color:rgba(240,236,255,0.55);line-height:1.75}
+
+/* compat bars */
+.compat-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.compat-label{font-size:11px;color:var(--txt-m);width:100px;flex-shrink:0}
+.cbar-wrap{flex:1;height:4px;background:rgba(255,255,255,0.07);border-radius:2px;overflow:hidden}
+.cbar{height:100%;border-radius:2px;transition:width 1.2s cubic-bezier(.34,1.56,.64,1)}
+.cscore{font-size:11px;color:var(--txt-d);width:24px;text-align:right}
+
+/* phases */
+.phase-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.pcard{
+  background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);
+  border-radius:14px;padding:10px 4px;text-align:center;cursor:pointer;transition:all 0.2s
+}
+.pcard:active{transform:scale(0.96)}
+.pcard.ap{border-color:rgba(184,244,224,0.5);background:rgba(184,244,224,0.08)}
+.pcard .pico{font-size:22px;margin-bottom:4px;display:block}
+.pcard .pname{font-size:10px;font-weight:600;color:rgba(240,236,255,0.8)}
+.pcard .pdays{font-size:9px;color:var(--txt-d);margin-top:1px}
+.phase-detail{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);border-radius:16px;padding:1.25rem;margin-bottom:12px}
+.phase-detail h4{font-size:14px;font-weight:700;color:#f0ecff;margin-bottom:12px;line-height:1.3}
+.prow{display:flex;gap:8px;margin-bottom:8px;align-items:flex-start}
+.prow p{font-size:12px;color:rgba(240,236,255,0.65);line-height:1.6}
+.inline-pill{display:inline-block;font-size:9px;padding:3px 8px;border-radius:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;flex-shrink:0;border:1px solid;margin-top:2px}
+
+/* checkin */
+textarea{
+  width:100%;border:1px solid rgba(255,255,255,0.1);border-radius:12px;
+  padding:12px;font-size:13px;font-family:'Space Grotesk',sans-serif;
+  background:rgba(255,255,255,0.05);color:#f0ecff;resize:none;
+  min-height:70px;margin-bottom:8px;transition:border-color 0.2s
+}
+textarea:focus{outline:none;border-color:rgba(200,184,244,0.4)}
+textarea::placeholder{color:rgba(240,236,255,0.25)}
+
+/* buttons */
+.btn-row{display:flex;gap:8px}
+.gbtn{
+  padding:10px 16px;border-radius:12px;font-size:12px;font-weight:600;
+  cursor:pointer;font-family:'Space Grotesk',sans-serif;letter-spacing:0.04em;
+  border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.06);
+  color:rgba(240,236,255,0.8);transition:all 0.15s
+}
+.gbtn:active{transform:scale(0.97)}
+.gbtn.primary{
+  background:linear-gradient(135deg,rgba(244,184,200,0.25),rgba(200,184,244,0.25));
+  border-color:rgba(244,184,200,0.35);color:#f0ecff
+}
+
+/* ratio */
+.ratio-big{
+  font-size:52px;font-weight:700;text-align:center;line-height:1;
+  background:linear-gradient(135deg,var(--rose),var(--lav));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin:8px 0
+}
+.rbar-wrap{height:5px;background:rgba(255,255,255,0.07);border-radius:3px;overflow:hidden;margin:8px 0}
+.rbar{height:100%;border-radius:3px;transition:width 0.4s,background 0.4s}
+.log-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.lbtn{
+  padding:14px 8px;border-radius:14px;font-size:12px;font-weight:600;cursor:pointer;
+  font-family:'Space Grotesk',sans-serif;border:1px solid;background:transparent;
+  text-align:center;transition:all 0.15s;line-height:1.5
+}
+.lbtn:active{transform:scale(0.96)}
+.lbtn.lp{border-color:rgba(184,244,224,0.35);color:var(--mint);background:rgba(184,244,224,0.07)}
+.lbtn.ln{border-color:rgba(244,184,200,0.35);color:var(--rose);background:rgba(244,184,200,0.07)}
+.lbtn span{font-weight:400;font-size:10px;display:block;margin-top:2px;opacity:0.7}
+.log-item{font-size:11px;color:var(--txt-m);padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.05)}
+
+/* cool-down */
+.cool-step{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.06);cursor:pointer;transition:all 0.15s;border-radius:0}
+.cool-step:last-child{border-bottom:none}
+.cool-step:active{opacity:0.8}
+.snum{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;border:1px solid rgba(255,255,255,0.12);color:var(--txt-d);transition:all 0.3s}
+.snum.done{background:rgba(184,244,224,0.18);border-color:rgba(184,244,224,0.4);color:var(--mint)}
+.sbody h4{font-size:13px;font-weight:600;color:#f0ecff;margin-bottom:3px}
+.sbody p{font-size:12px;color:rgba(240,236,255,0.6);line-height:1.6}
+.timer-display{
+  font-size:60px;font-weight:700;text-align:center;letter-spacing:-3px;
+  background:linear-gradient(135deg,var(--mint),var(--sky));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin:1.5rem 0 1rem;font-variant-numeric:tabular-nums
+}
+
+/* divider */
+.div{height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.08),transparent);margin:16px 0}
+
+/* toast */
+.toast{
+  position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:rgba(184,244,224,0.15);border:1px solid rgba(184,244,224,0.3);
+  color:var(--mint);font-size:12px;font-weight:600;padding:8px 20px;
+  border-radius:20px;letter-spacing:0.05em;opacity:0;transition:all 0.3s;
+  pointer-events:none;z-index:200;white-space:nowrap
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div id="scanline"></div>
+<canvas id="sparkle-canvas"></canvas>
+
+<div class="wrap">
+  <div class="header">
+    <div class="logo-wrap">
+      <span class="logo">bachu<span class="logo-dot">.</span></span>
+    </div>
+    <div class="tagline">Shama + Aniket · two Virgos · one shared chaos</div>
+    <div class="funny-line">"you chose this. daily."</div>
+    <div class="status-row">
+      <div class="spill spill-r">Rahu Mahadasha</div>
+      <div class="spill spill-l">Mercury pair</div>
+      <div class="spill spill-m">Life path 1 + 6</div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div id="sec-charts" class="sec active">
+    <div class="eyebrow">your charts</div>
+    <div class="two-col">
+      <div class="gcard gc-r" style="padding:1rem">
+        <div class="profile-orb po-s">&#9793;</div>
+        <div class="profile-name" style="color:var(--rose)">Shama</div>
+        <div class="profile-data">
+          Lagna: Virgo · Mercury<br>
+          Moon: Bharani H8<br>
+          Nakshatra: Bharani Pd3<br>
+          Stellium: Su+Me+Ma H1<br>
+          Mahadasha: Rahu<br>
+          HD: MG 3/5 · Sacral<br>
+          Life path: 1 · Leader
+        </div>
+      </div>
+      <div class="gcard gc-l" style="padding:1rem">
+        <div class="profile-orb po-a">&#9794;</div>
+        <div class="profile-name" style="color:var(--lav)">Aniket</div>
+        <div class="profile-data">
+          Lagna: Gemini · Mercury<br>
+          Moon: Ardra H3<br>
+          Nakshatra: Ardra<br>
+          Sun+Mars: Leo H5<br>
+          Jupiter: Aries H1 Rx<br>
+          Saturn: Scorpio H8<br>
+          Life path: 6 · Nurturer
+        </div>
+      </div>
+    </div>
+    <div class="div"></div>
+    <div class="eyebrow">what the stars actually say</div>
+
+    <div class="gcard gc-m">
+      <div class="card-pill cp-m">shared ruler</div>
+      <h3>Both Mercury-ruled</h3>
+      <p>Same planet, completely different application. You go deep. He goes wide. The same intelligence on two frequencies. When it works, you are genuinely hard to beat as a team.</p>
+      <p class="funny">Mercury in the streets, chaos in the sheets.</p>
+    </div>
+
+    <div class="gcard gc-r">
+      <div class="card-pill cp-r">moon tension</div>
+      <h3>Bharani meets Ardra</h3>
+      <p>Your Moon processes through depth and silence. His processes through thinking, talking, movement. When things get hard: you go inward, he goes outward. Without awareness — you feel abandoned, he feels suffocated.</p>
+      <p class="funny">She is in her feelings. He is in his TED talk about feelings.</p>
+    </div>
+
+    <div class="gcard gc-l">
+      <div class="card-pill cp-l">numerology · kabbalah</div>
+      <h3>Life path 1 + 6</h3>
+      <p>You initiate, build, lead. He sustains, harmonises, holds. The creative partnership archetype. The risk: you outpace, he over-accommodates until something quietly breaks. His antidote: having his own domain where he leads. Spectra is that domain.</p>
+      <p class="funny">She has a 5-year plan. He is still processing the 5-year plan.</p>
+    </div>
+
+    <div class="gcard gc-b">
+      <div class="card-pill cp-b">Rahu Mahadasha</div>
+      <h3>You are in your expansion era</h3>
+      <p>Everything you are building right now makes complete astrological sense. Rahu Mahadasha is obsession, ambition, and rapid growth. The shadow: Rahu makes home feel like a cage. Name this with Aniket so he does not take your hunger personally.</p>
+      <p class="funny">Rahu said "build the empire." Aniket said "but what about dinner."</p>
+    </div>
+
+    <div class="gcard gc-s">
+      <div class="card-pill cp-s">Hermetic · polarity</div>
+      <h3>His Leo fire + your H10 dharma</h3>
+      <p>His Sun and Mars in Leo H5 is pure creative joy and self-expression. Your Jupiter in H10 is ambition and public legacy. He lights the private space. You build the public one. That is not imbalance — it is polarity. Polarity is what keeps desire alive.</p>
+    </div>
+  </div>
+
+  <!-- COMPAT -->
+  <div id="sec-compat" class="sec">
+    <div class="eyebrow">compatibility across systems</div>
+
+    <div class="gcard gc-l" style="cursor:default">
+      <div class="eyebrow" style="margin-bottom:12px">how you score</div>
+      <div class="compat-row"><div class="compat-label">Mercury synergy</div><div class="cbar-wrap"><div class="cbar" style="width:88%;background:linear-gradient(90deg,#b8f4e0,#b8d8f4)"></div></div><div class="cscore">88</div></div>
+      <div class="compat-row"><div class="compat-label">Numerology 1+6</div><div class="cbar-wrap"><div class="cbar" style="width:75%;background:linear-gradient(90deg,#f4eab8,#b8f4e0)"></div></div><div class="cscore">75</div></div>
+      <div class="compat-row"><div class="compat-label">Elemental balance</div><div class="cbar-wrap"><div class="cbar" style="width:70%;background:linear-gradient(90deg,#f4eab8,#f4b8c8)"></div></div><div class="cscore">70</div></div>
+      <div class="compat-row"><div class="compat-label">Vedic nakshatra</div><div class="cbar-wrap"><div class="cbar" style="width:62%;background:linear-gradient(90deg,#c8b8f4,#f4b8c8)"></div></div><div class="cscore">62</div></div>
+      <div class="compat-row"><div class="compat-label">Moon compat</div><div class="cbar-wrap"><div class="cbar" style="width:48%;background:linear-gradient(90deg,#f4b8c8,#f4b8c8)"></div></div><div class="cscore">48</div></div>
+      <div style="font-size:10px;color:var(--txt-d);margin-top:8px">Moon compatibility is the one to actively work on. Everything else is a gift.</div>
+    </div>
+
+    <div class="gcard gc-r">
+      <div class="card-pill cp-r">Jungian shadow</div>
+      <h3>What lives in the dark</h3>
+      <p>Your shadow: carrying immense emotional weight alone, then wondering why no one sees it. His shadow: intellectualising pain instead of sitting with it. The work — she speaks the wound, he stops fixing it immediately.</p>
+      <p class="funny">She: "I just need you to listen." Him: "Have you tried making a spreadsheet about your feelings?"</p>
+    </div>
+
+    <div class="gcard gc-m">
+      <div class="card-pill cp-m">Hermetic law</div>
+      <h3>The tension is the point</h3>
+      <p>Virgo depth and Gemini breadth is not conflict — it is the full spectrum of Mercury. Two identical people build nothing interesting. The friction between your processing styles, when respected, is creative energy.</p>
+    </div>
+
+    <div class="gcard gc-l">
+      <div class="card-pill cp-l">Neville revision</div>
+      <h3>Revision practice for the relationship</h3>
+      <p>Before sleep: revise one moment from today that did not go the way you wanted. Replay it as it should have felt. Both of you. Separately. Bharani Moon feels everything as permanent. Revision reminds it that nothing is fixed.</p>
+    </div>
+
+    <div class="gcard gc-b">
+      <div class="card-pill cp-b">Stoic</div>
+      <h3>What is actually in your control</h3>
+      <p>You cannot control whether he understands Bharani depth. You can control whether you name what you need clearly. He cannot control whether you slow down. He can control whether he stays present when you go into depth mode.</p>
+      <p class="funny">Marcus Aurelius did not have a Virgo wife. He would have written more books about it if he did.</p>
+    </div>
+  </div>
+
+  <!-- CYCLE -->
+  <div id="sec-cycle" class="sec">
+    <div class="eyebrow">cycle-aware partnership</div>
+    <div style="font-size:12px;color:var(--txt-m);margin-bottom:12px">which phase are you in right now?</div>
+    <div class="phase-grid">
+      <div class="pcard" id="pc0" onclick="setPhase(0)"><span class="pico">&#127761;</span><div class="pname">Menstrual</div><div class="pdays">Days 1-5</div></div>
+      <div class="pcard" id="pc1" onclick="setPhase(1)"><span class="pico">&#127762;</span><div class="pname">Follicular</div><div class="pdays">Days 6-13</div></div>
+      <div class="pcard" id="pc2" onclick="setPhase(2)"><span class="pico">&#127765;</span><div class="pname">Ovulatory</div><div class="pdays">Days 14-16</div></div>
+      <div class="pcard" id="pc3" onclick="setPhase(3)"><span class="pico">&#127768;</span><div class="pname">Luteal</div><div class="pdays">Days 17-28</div></div>
+    </div>
+    <div class="phase-detail" id="pdetail">
+      <div style="font-size:13px;color:var(--txt-d);text-align:center;padding:1rem">tap a phase above</div>
+    </div>
+
+    <div class="gcard gc-r">
+      <div class="card-pill cp-r">Bharani Moon</div>
+      <h3>Why your cycle hits harder than most</h3>
+      <p>Moon in Bharani H8 — H8 rules transformation, death, and rebirth. What surfaces during luteal and menstrual is not irrational. It is Yama doing his work. Aniket needs to know: this is not about him.</p>
+      <p class="funny">It is not PMS. It is a spiritual portal. Tell him.</p>
+    </div>
+
+    <div class="gcard gc-b">
+      <div class="card-pill cp-b">for Aniket</div>
+      <h3>The cheat sheet he actually needs</h3>
+      <p>Days 1-5: presence, no fixing, logistics handled.<br>Days 6-13: best window for big conversations.<br>Days 14-16: highest connection, lean in hard.<br>Days 17-28: reduce asks, increase warmth, do not take withdrawal personally.</p>
+      <p class="funny">Print this. Laminate it. Put it on the fridge.</p>
+    </div>
+  </div>
+
+  <!-- CHECKIN -->
+  <div id="sec-checkin" class="sec">
+    <div class="eyebrow">weekly check-in</div>
+    <div class="gcard gc-l" style="cursor:default">
+      <div style="font-size:10px;color:var(--txt-d);margin-bottom:10px" id="qdate"></div>
+      <div style="font-size:16px;font-weight:600;color:#f0ecff;margin-bottom:14px;line-height:1.45;font-family:'Playfair Display',serif;font-style:italic" id="qtext">...</div>
+      <textarea id="sans" placeholder="Shama's answer..." rows="2"></textarea>
+      <textarea id="aans" placeholder="Aniket's answer..." rows="2"></textarea>
+      <div class="btn-row">
+        <button class="gbtn" onclick="nextQ()">new question</button>
+        <button class="gbtn primary" onclick="saveQ()">save this week ↗</button>
+      </div>
+    </div>
+    <div class="eyebrow" style="margin-top:16px">question bank</div>
+    <div id="qbank"></div>
+  </div>
+
+  <!-- RATIO -->
+  <div id="sec-ratio" class="sec">
+    <div class="eyebrow">Gottman 5:1 tracker</div>
+    <div class="gcard gc-s" style="cursor:default">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-size:11px;color:var(--txt-m)">today's ratio</div>
+        <div style="font-size:10px;color:var(--txt-d)">target: 5 positives per 1 negative</div>
+      </div>
+      <div class="ratio-big" id="rnum">0:0</div>
+      <div class="rbar-wrap"><div class="rbar" id="rbar" style="width:0%"></div></div>
+      <div style="font-size:12px;color:var(--txt-m);margin-bottom:12px;text-align:center" id="rstatus">log your first interaction</div>
+      <div class="log-grid">
+        <button class="lbtn lp" onclick="rlog('p')">+ positive<span>touch · laugh · kind word · help</span></button>
+        <button class="lbtn ln" onclick="rlog('n')">+ negative<span>criticism · snap · eye roll · silence</span></button>
+      </div>
+      <div id="rloglist" style="max-height:100px;overflow-y:auto;margin-top:8px"></div>
+      <button class="gbtn" style="margin-top:12px;font-size:11px;width:100%" onclick="resetR()">reset for new day</button>
+    </div>
+    <div class="gcard gc-m">
+      <div class="card-pill cp-m">Gottman research</div>
+      <h3>Why this number matters</h3>
+      <p>John Gottman studied 3,000 couples over 40 years. The couples who stayed together had roughly 5 positive interactions for every 1 negative one. It is not about never fighting. It is about the daily ratio of warmth to friction.</p>
+      <p class="funny">5:1. Not 1:1. Not "we're even." 5:1. Write it on your hand.</p>
+    </div>
+  </div>
+
+  <!-- COOL-DOWN -->
+  <div id="sec-cool" class="sec">
+    <div class="eyebrow">conflict cool-down</div>
+    <div class="gcard gc-l" style="cursor:default">
+      <div style="font-size:12px;color:var(--txt-m);margin-bottom:14px">tap each step as you go</div>
+      <div class="cool-step" onclick="toggleStep(0)"><div class="snum" id="sn0">1</div><div class="sbody"><h4>Say the signal word</h4><p>Agree on one word now. Not silence. Not leaving. One word that means "I need 20 minutes." Use it. Honour it. Every time.</p></div></div>
+      <div class="cool-step" onclick="toggleStep(1)"><div class="snum" id="sn1">2</div><div class="sbody"><h4>Separate physically</h4><p>Different rooms. No phones. No rehearsing arguments in your head. 20 minutes minimum.</p></div></div>
+      <div class="cool-step" onclick="toggleStep(2)"><div class="snum" id="sn2">3</div><div class="sbody"><h4>Move your body</h4><p>Walk, stretch, breathe. Physical movement drops cortisol faster than thinking. Bharani Moon especially needs this.</p></div></div>
+      <div class="cool-step" onclick="toggleStep(3)"><div class="snum" id="sn3">4</div><div class="sbody"><h4>Come back with one sentence</h4><p>"I felt [feeling] when [situation]." Not "you always." Not "you never." One feeling. One moment. Nothing else.</p></div></div>
+      <div class="cool-step" onclick="toggleStep(4)"><div class="snum" id="sn4">5</div><div class="sbody"><h4>Hear before you respond</h4><p>"So what I'm hearing is..." Repeat it back before you reply. This stops 80% of escalations cold.</p></div></div>
+    </div>
+    <div style="text-align:center;margin-top:1.5rem">
+      <div style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--txt-d);margin-bottom:4px">20-minute timer</div>
+      <div class="timer-display" id="timer">20:00</div>
+      <div class="btn-row" style="justify-content:center;gap:10px">
+        <button class="gbtn" onclick="startT()">start</button>
+        <button class="gbtn" onclick="resetT()">reset</button>
+      </div>
+      <div style="font-size:11px;color:var(--txt-d);margin-top:12px;font-style:italic;font-family:'Playfair Display',serif">two Virgos. one timer. infinite patience required.</div>
+    </div>
+  </div>
+</div>
+
+<!-- bottom nav -->
+<nav class="nav">
+  <button class="nav-btn active" data-s="charts" onclick="sw(this)"><span class="nav-icon">&#10024;</span><span class="nav-label">charts</span></button>
+  <button class="nav-btn" data-s="compat" onclick="sw(this)"><span class="nav-icon">&#9889;</span><span class="nav-label">compat</span></button>
+  <button class="nav-btn" data-s="cycle" onclick="sw(this)"><span class="nav-icon">&#127761;</span><span class="nav-label">cycle</span></button>
+  <button class="nav-btn" data-s="checkin" onclick="sw(this)"><span class="nav-icon">&#128173;</span><span class="nav-label">check-in</span></button>
+  <button class="nav-btn" data-s="ratio" onclick="sw(this)"><span class="nav-icon">&#128150;</span><span class="nav-label">5:1</span></button>
+  <button class="nav-btn" data-s="cool" onclick="sw(this)"><span class="nav-icon">&#10052;</span><span class="nav-label">cool-down</span></button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const phases=[
+  {ico:"&#127761;",name:"Menstrual · days 1-5",s:"Rest. Do not push through. Bharani Moon makes this phase feel heavier than most — it is real, not weakness. Withdrawal is sacred here.",a:"Take over logistics without being asked. No big conversations. Warmth through action, not words.",t:"Low-demand time. Watch something together. Presence without pressure.",v:"Planning sessions, conflict, social obligations.",funny:"She is literally in a spiritual portal. Act accordingly."},
+  {ico:"&#127762;",name:"Follicular · days 6-13",s:"Best window for new ideas and conversations. Your Mercury Lagna lights up here — analytical and inspired at the same time. Start things.",a:"Initiate plans together. Best window for future-building conversations. She is receptive right now.",t:"Best phase for date nights, big talks, deciding things together.",v:"Avoiding each other — this phase wants connection.",funny:"Two Mercurys in follicular phase. The ideas will not stop. Write them all down."},
+  {ico:"&#127765;",name:"Ovulatory · days 14-16",s:"Highest energy, highest charisma. Use this window deliberately — professionally and personally. You are magnetic right now.",a:"She will come toward you. His Leo Sun H5 lights up in response. Meet her there. No distractions.",t:"Highest intimacy window. Protect it from work and screens.",v:"Work emergencies eating this window. Guard it.",funny:"This is the window. Do not spend it on emails."},
+  {ico:"&#127768;",name:"Luteal · days 17-28",s:"The world gets louder and more irritating. What surfaces is not PMS — it is information. Yama's territory. Feel it, do not fight it.",a:"Reduce asks. Increase warmth. Do not take withdrawal personally. Presence without agenda.",t:"Quieter connection. Lower stimulation. One-on-one over social.",v:"New stressors, big decisions, any criticism.",funny:"If she is annoyed by the sound of chewing, it is the Rahu Mahadasha AND luteal phase. Take cover."}
+];
+
+const qs=[
+  "What is one thing I did this week that made you feel seen?",
+  "When did you feel closest to me this week?",
+  "What do you need more of from me right now?",
+  "What are you carrying that I do not know about?",
+  "When did you feel proud of us this week?",
+  "Is there something you wanted to say this week but did not?",
+  "What is one way I can love you better in this season?",
+  "What made you choose me today, all over again?",
+  "What is one small thing I could do that would mean a lot?",
+  "What is one thing you are grateful for about us right now?",
+  "What is one thing I do that still surprises you?",
+  "What does home feel like to you right now?"
+];
+
+let qi=Math.floor(Math.random()*qs.length);
+let pos=0,neg=0,tSec=1200,tRun=false,tInt=null,steps=[false,false,false,false,false];
+
+function sw(el){
+  const s=el.dataset.s;
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.sec').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('sec-'+s).classList.add('active');
+  pop();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function setPhase(i){
+  document.querySelectorAll('.pcard').forEach((c,j)=>c.classList.toggle('ap',j===i));
+  const p=phases[i];
+  document.getElementById('pdetail').innerHTML=`
+    <h4>${p.ico} ${p.name}</h4>
+    <div class="prow"><span class="inline-pill cp-r">shama</span><p style="margin-left:0">&nbsp;&nbsp;${p.s}</p></div>
+    <div class="prow"><span class="inline-pill cp-l">aniket</span><p>&nbsp;&nbsp;${p.a}</p></div>
+    <div class="prow"><span class="inline-pill cp-m">together</span><p>&nbsp;${p.t}</p></div>
+    <div class="prow"><span class="inline-pill cp-r" style="opacity:0.7">avoid</span><p>&nbsp;&nbsp;${p.v}</p></div>
+    <div style="font-size:11px;color:var(--txt-d);font-style:italic;font-family:'Playfair Display',serif;margin-top:10px">${p.funny}</div>
+  `;
+  pop();showToast('phase selected');
+}
+
+function loadQ(){
+  const d=new Date();
+  document.getElementById('qdate').textContent='week of '+d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('qtext').textContent=qs[qi];
+  buildQBank();
+}
+function buildQBank(){
+  const el=document.getElementById('qbank');
+  el.innerHTML='';
+  qs.forEach((q,i)=>{
+    const d=document.createElement('div');
+    d.className='gcard gc-l';
+    d.style.cssText='padding:.75rem 1rem;cursor:pointer;margin-bottom:8px';
+    d.innerHTML=`<div style="font-size:13px;color:${i===qi?'#c8b8f4':'rgba(240,236,255,0.6)'};line-height:1.5;font-family:'Playfair Display',serif;font-style:italic">${q}</div>`;
+    d.onclick=()=>{qi=i;loadQ();document.getElementById('qtext').textContent=qs[qi];pop();};
+    el.appendChild(d);
+  });
+}
+function nextQ(){qi=(qi+1)%qs.length;document.getElementById('qtext').textContent=qs[qi];buildQBank();pop();}
+function saveQ(){showToast('saved. same time next week.');pop();}
+
+function updateR(){
+  const t=pos+neg;
+  document.getElementById('rnum').textContent=pos+':'+neg;
+  const pct=t===0?0:Math.min(100,Math.round((pos/Math.max(t,1))*100));
+  const bar=document.getElementById('rbar');
+  bar.style.width=pct+'%';
+  const score=neg===0?(pos>0?99:0):pos/neg;
+  let status='',bg='';
+  if(t===0){status='log your first interaction';bg='rgba(255,255,255,0.15)';}
+  else if(score>=5){status='in the zone. this is what love looks like.';bg='linear-gradient(90deg,#b8f4e0,#b8d8f4)';}
+  else if(score>=3){status='getting there — add some warmth.';bg='linear-gradient(90deg,#f4eab8,#b8f4e0)';}
+  else{status='below target. time to be soft with each other.';bg='linear-gradient(90deg,#f4b8c8,#c8b8f4)';}
+  document.getElementById('rstatus').textContent=status;
+  bar.style.background=bg;
+}
+function rlog(t){
+  if(t==='p')pos++;else neg++;
+  const now=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const el=document.createElement('div');
+  el.className='log-item';
+  el.textContent=now+' — '+(t==='p'?'+ positive':'- negative');
+  el.style.color=t==='p'?'#b8f4e0':'#f4b8c8';
+  const rl=document.getElementById('rloglist');
+  rl.insertBefore(el,rl.firstChild);
+  updateR();pop();
+}
+function resetR(){pos=0;neg=0;document.getElementById('rloglist').innerHTML='';updateR();showToast('reset for new day');}
+
+function toggleStep(i){
+  steps[i]=!steps[i];
+  document.getElementById('sn'+i).classList.toggle('done',steps[i]);
+  if(steps.every(s=>s))showToast('all steps done. you did it.');
+  pop();
+}
+
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function startT(){if(tRun)return;tRun=true;showToast('timer started. breathe.');tInt=setInterval(()=>{tSec--;document.getElementById('timer').textContent=fmt(tSec);if(tSec<=0){clearInterval(tInt);tRun=false;document.getElementById('timer').textContent='done';showToast('20 minutes. ready to reconnect.');}},1000);}
+function resetT(){clearInterval(tInt);tRun=false;tSec=1200;document.getElementById('timer').textContent='20:00';}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+function pop(){
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    const o=ctx.createOscillator();const g=ctx.createGain();
+    o.connect(g);g.connect(ctx.destination);
+    o.frequency.setValueAtTime(500+Math.random()*300,ctx.currentTime);
+    o.type='sine';
+    g.gain.setValueAtTime(0.03,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.1);
+    o.start(ctx.currentTime);o.stop(ctx.currentTime+0.1);
+  }catch(e){}
+}
+
+// sparkle trail
+const sc=document.getElementById('sparkle-canvas');
+const sctx=sc.getContext('2d');
+function resizeSC(){sc.width=window.innerWidth;sc.height=window.innerHeight;}
+resizeSC();window.addEventListener('resize',resizeSC);
+const cols=['#f4b8c8','#c8b8f4','#b8f4e0','#f4eab8','#b8d8f4','#ffffff'];
+const sparks=[];
+document.addEventListener('mousemove',e=>{
+  for(let i=0;i<3;i++)sparks.push({x:e.clientX,y:e.clientY,vx:(Math.random()-0.5)*2.5,vy:(Math.random()-1.8)*2,life:1,size:Math.random()*2.5+0.5,color:cols[Math.floor(Math.random()*cols.length)]});
+});
+document.addEventListener('touchmove',e=>{
+  const t=e.touches[0];
+  for(let i=0;i<2;i++)sparks.push({x:t.clientX,y:t.clientY,vx:(Math.random()-0.5)*2,vy:(Math.random()-1.5)*2,life:1,size:Math.random()*2+0.5,color:cols[Math.floor(Math.random()*cols.length)]});
+},{passive:true});
+function animS(){
+  sctx.clearRect(0,0,sc.width,sc.height);
+  sparks.forEach(s=>{s.x+=s.vx;s.y+=s.vy;s.vy+=0.06;s.life-=0.025;sctx.globalAlpha=Math.max(0,s.life);sctx.fillStyle=s.color;sctx.beginPath();sctx.arc(s.x,s.y,s.size*s.life,0,Math.PI*2);sctx.fill();});
+  for(let i=sparks.length-1;i>=0;i--)if(sparks[i].life<=0)sparks.splice(i,1);
+  requestAnimationFrame(animS);
+}
+animS();
+
+// star field
+const bc=document.getElementById('bg-canvas');
+const bctx=bc.getContext('2d');
+function resizeBC(){bc.width=window.innerWidth;bc.height=window.innerHeight;}
+resizeBC();window.addEventListener('resize',resizeBC);
+const stars=[];
+for(let i=0;i<150;i++)stars.push({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,r:Math.random()*1.2+0.2,speed:Math.random()*0.4+0.1,phase:Math.random()*Math.PI*2,color:cols[Math.floor(Math.random()*cols.length)]});
+function animB(){
+  bctx.clearRect(0,0,bc.width,bc.height);
+  const t=Date.now()/1000;
+  stars.forEach(s=>{const op=0.15+0.55*Math.abs(Math.sin(t*s.speed+s.phase));bctx.globalAlpha=op;bctx.fillStyle=s.color;bctx.beginPath();bctx.arc(s.x,s.y,s.r,0,Math.PI*2);bctx.fill();});
+  requestAnimationFrame(animB);
+}
+animB();
+
+loadQ();updateR();
+</script>
+</body>
+</html>
